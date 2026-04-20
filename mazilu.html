@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hockey AA Session</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0c1219;
+    --surface: #111c27;
+    --card: #162130;
+    --border: #1e3347;
+    --ice: #7dd3f0;
+    --ice-dim: rgba(125,211,240,0.12);
+    --ice-line: rgba(125,211,240,0.18);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245,158,11,0.1);
+    --green: #34d399;
+    --green-dim: rgba(52,211,153,0.1);
+    --red: #f87171;
+    --red-dim: rgba(248,113,113,0.1);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.1);
+    --text: #c9dde8;
+    --muted: #5a7a92;
+    --white: #e8f4fb;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Barlow', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    padding: 44px 20px 32px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(135deg, rgba(125,211,240,0.05) 0%, transparent 50%),
+      linear-gradient(to bottom, #0d1e2e, var(--bg));
+  }
+  .header-inner {
+    position: relative;
+    z-index: 1;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  .session-label {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--ice);
+    opacity: 0.7;
+    margin-bottom: 10px;
+  }
+  h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: clamp(34px, 8vw, 52px);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--white);
+    letter-spacing: 0.5px;
+    margin-bottom: 18px;
+  }
+  h1 em { color: var(--ice); font-style: normal; }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .meta-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 5px 11px;
+    border-radius: 4px;
+  }
+  .meta-chip span { color: var(--text); }
+
+  /* ── TIMELINE BAR ── */
+  .timeline {
+    max-width: 600px;
+    margin: 24px auto 0;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 3px;
+  }
+  .tl-seg {
+    height: 6px;
+    border-radius: 3px;
+  }
+  .tl-seg.warmup-c { background: var(--green); }
+  .tl-seg.warmup-d { background: var(--amber); }
+  .tl-seg.prev { background: var(--purple); }
+  .tl-seg.main { background: var(--ice); }
+  .tl-seg.cool-c { background: var(--green); opacity: 0.5; }
+  .tl-seg.cool-s { background: var(--amber); opacity: 0.5; }
+
+  .tl-labels {
+    max-width: 600px;
+    margin: 6px auto 0;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 3px;
+  }
+  .tl-label {
+    font-size: 9px;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.3px;
+    line-height: 1.3;
+  }
+
+  /* ── BLOCKS ── */
+  .blocks {
+    max-width: 600px;
+    margin: 28px auto 60px;
+    padding: 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .block {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .block-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 18px;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+  }
+  .block.open .block-header { border-bottom: 1px solid var(--border); }
+
+  .block-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .block-meta { flex: 1; }
+  .block-name {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    color: var(--white);
+    line-height: 1;
+    margin-bottom: 3px;
+  }
+  .block-sub { font-size: 11px; color: var(--muted); letter-spacing: 0.3px; }
+
+  .block-dur {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .block-dur-label { font-size: 9px; color: var(--muted); text-align: right; letter-spacing: 1px; text-transform: uppercase; margin-top: 1px; }
+
+  .chevron { font-size: 11px; color: var(--muted); transition: transform 0.25s; margin-left: 6px; }
+  .block.open .chevron { transform: rotate(180deg); }
+
+  .block-body {
+    display: none;
+    padding: 16px 18px;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .block.open .block-body { display: flex; }
+
+  /* color themes */
+  .block.green { background: linear-gradient(135deg, rgba(52,211,153,0.05), var(--surface)); }
+  .block.green .block-icon { background: var(--green-dim); }
+  .block.green .block-dur { color: var(--green); }
+
+  .block.amber { background: linear-gradient(135deg, rgba(245,158,11,0.05), var(--surface)); }
+  .block.amber .block-icon { background: var(--amber-dim); }
+  .block.amber .block-dur { color: var(--amber); }
+
+  .block.purple { background: linear-gradient(135deg, rgba(167,139,250,0.05), var(--surface)); }
+  .block.purple .block-icon { background: var(--purple-dim); }
+  .block.purple .block-dur { color: var(--purple); }
+
+  .block.ice { background: linear-gradient(135deg, rgba(125,211,240,0.06), var(--surface)); }
+  .block.ice .block-icon { background: var(--ice-dim); }
+  .block.ice .block-dur { color: var(--ice); }
+
+  /* ── EXERCISE TABLE ── */
+  .ex-group-title {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 2px;
+  }
+
+  .ex {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(30,51,71,0.6);
+    align-items: start;
+  }
+  .ex:last-child { border-bottom: none; }
+  .ex-name { font-size: 13px; color: var(--white); line-height: 1.3; }
+  .ex-detail {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    text-align: right;
+    padding-top: 1px;
+  }
+  .ex-note {
+    font-size: 11px;
+    color: var(--muted);
+    font-style: italic;
+    grid-column: 1 / -1;
+    margin-top: -2px;
+    line-height: 1.4;
+  }
+
+  .note-box {
+    background: rgba(125,211,240,0.04);
+    border: 1px solid var(--ice-line);
+    border-radius: 6px;
+    padding: 11px 13px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .note-box b { color: var(--ice); font-weight: 500; }
+
+  .circuit-label {
+    display: inline-block;
+    background: var(--purple-dim);
+    color: var(--purple);
+    border: 1px solid rgba(167,139,250,0.2);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+  }
+
+  /* sets badge */
+  .sets-badge {
+    display: inline-block;
+    background: var(--ice-dim);
+    color: var(--ice);
+    border: 1px solid var(--ice-line);
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="session-label">Hockey · Forward · AA Phase</div>
+    <h1>Full Body<br><em>Session</em></h1>
+    <div class="meta-row">
+      <div class="meta-chip">⏱ Total <span>~63 min</span></div>
+      <div class="meta-chip">🏋️ Load <span>60–65% 1RM</span></div>
+      <div class="meta-chip">🔁 Sets <span>2–3 × 12–15</span></div>
+      <div class="meta-chip">😌 Rest <span>60–90s</span></div>
+    </div>
+  </div>
+</header>
+
+<!-- TIMELINE -->
+<div class="timeline">
+  <div class="tl-seg warmup-c"></div>
+  <div class="tl-seg warmup-d"></div>
+  <div class="tl-seg prev"></div>
+  <div class="tl-seg main" style="grid-column: span 2"></div>
+  <div class="tl-seg cool-c"></div>
+  <div class="tl-seg cool-s"></div>
+</div>
+<div class="tl-labels">
+  <div class="tl-label">Run<br>5'</div>
+  <div class="tl-label">Dynamic<br>5'</div>
+  <div class="tl-label">Prev+Core<br>13'</div>
+  <div class="tl-label" style="grid-column: span 2">AA Strength<br>30'</div>
+  <div class="tl-label">Bike<br>5'</div>
+  <div class="tl-label">Stretch<br>5'</div>
+</div>
+
+<div class="blocks">
+
+  <!-- ── WARM-UP LABEL ── -->
+  <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--green);opacity:0.8;padding:4px 0 6px;">▸ Warm-Up</div>
+
+  <!-- BLOCK 1: RUNNING WARM-UP -->
+  <div class="block green open" onclick="toggle(this)">
+    <div class="block-header">
+      <div class="block-icon">🏃</div>
+      <div class="block-meta">
+        <div class="block-name">Running</div>
+        <div class="block-sub">Low intensity · avg 130 bpm</div>
+      </div>
+      <div>
+        <div class="block-dur">5'</div>
+        <div class="block-dur-label">minutes</div>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="block-body">
+      <div>
+        <div class="ex">
+          <span class="ex-name">Easy Run</span>
+          <span class="ex-detail">5 min · avg 130 bpm</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOCK 2: DYNAMIC STRETCHING -->
+  <div class="block amber" onclick="toggle(this)">
+    <div class="block-header">
+      <div class="block-icon">🔄</div>
+      <div class="block-meta">
+        <div class="block-name">Dynamic Stretching</div>
+        <div class="block-sub">Movement prep · Full ROM</div>
+      </div>
+      <div>
+        <div class="block-dur">5'</div>
+        <div class="block-dur-label">minutes</div>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="block-body">
+      <div>
+        <div class="ex"><span class="ex-name">Cat-Cow</span><span class="ex-detail">10 reps</span></div>
+        <div class="ex"><span class="ex-name">World's Greatest Stretch</span><span class="ex-detail">6/side</span></div>
+        <div class="ex"><span class="ex-name">Hip Rotations</span><span class="ex-detail">10/side</span></div>
+        <div class="ex"><span class="ex-name">Squat Twist</span><span class="ex-detail">8/side</span></div>
+        <div class="ex"><span class="ex-name">Supine Leg Raises</span><span class="ex-detail">10/side</span></div>
+        <div class="ex"><span class="ex-name">Lunge with Rotation</span><span class="ex-detail">6/side</span></div>
+        <div class="ex"><span class="ex-name">Ankle Dorsiflexion Dynamic Stretch</span><span class="ex-detail">10/side</span></div>
+        <div class="ex"><span class="ex-name">Wall-Facing Squat</span><span class="ex-detail">10 reps</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOCK 3: PREVENTION + CORE -->
+  <div class="block purple" onclick="toggle(this)">
+    <div class="block-header">
+      <div class="block-icon">🛡️</div>
+      <div class="block-meta">
+        <div class="block-name">Prevention + Core</div>
+        <div class="block-sub">2 rounds · 20" work / 20" rest · 1 min between rounds</div>
+      </div>
+      <div>
+        <div class="block-dur">10'</div>
+        <div class="block-dur-label">minutes</div>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="block-body">
+      <div>
+        <div class="ex-group-title">2 rounds · 20" work / 20" rest · 1 min rest between rounds</div>
+        <div class="ex"><span class="ex-name">Plank</span><span class="ex-detail">20" · rest 20"</span></div>
+        <div class="ex"><span class="ex-name">Back Extension</span><span class="ex-detail">20" · rest 20"</span></div>
+        <div class="ex"><span class="ex-name">Pallof Press</span><span class="ex-detail">20"/side · rest 20"</span></div>
+        <div class="ex"><span class="ex-name">Side Plank</span><span class="ex-detail">20"/side · rest 20"</span></div>
+        <div class="ex"><span class="ex-name">Glute Bridge</span><span class="ex-detail">20" · rest 20"</span></div>
+        <div class="ex"><span class="ex-name">Copenhagen Plank</span><span class="ex-detail">20"/side · rest 20"</span></div>
+        <div class="ex"><span class="ex-name">Bird Dog</span><span class="ex-detail">20" · rest 20"</span></div>
+        <div class="ex"><span class="ex-name">Nordic Curl</span><span class="ex-detail">5 reps · rest 20"</span></div>
+        <div class="ex"><span class="ex-name">Farmer's Carry</span><span class="ex-detail">20" · rest 20"</span></div>
+      </div>
+      <div class="note-box">
+        <b>Timing:</b> 9 exercises × 40" = ~6 min per round · 2 rounds + 1 min rest = <b>~13 min</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MAIN LABEL ── -->
+  <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--ice);opacity:0.8;padding:12px 0 6px;">▸ Main Part</div>
+
+  <!-- BLOCK 4: AA MAIN -->
+  <div class="block ice" onclick="toggle(this)">
+    <div class="block-header">
+      <div class="block-icon">🏒</div>
+      <div class="block-meta">
+        <div class="block-name">AA Full Body</div>
+        <div class="block-sub">4 Supersets · 40% 1RM · 2 sets · 2 min rest</div>
+      </div>
+      <div>
+        <div class="block-dur">30'</div>
+        <div class="block-dur-label">minutes</div>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="block-body">
+
+      <div class="sets-badge">40% 1RM · 12 reps · 2 sets · 2 min rest between supersets</div>
+
+      <div>
+        <div class="ex-group-title">Superset 1 — Posterior Chain + Push</div>
+        <div class="ex"><span class="ex-name">A. Hip Thrust</span><span class="ex-detail">2 × 12 · 40% 1RM</span></div>
+        <div class="ex"><span class="ex-name">B. Chest Press</span><span class="ex-detail">2 × 12 · 40% 1RM</span></div>
+        <div class="ex-note" style="padding:6px 0 4px;font-size:11px;color:var(--ice);font-style:normal;">→ A then B = 1 set · rest 2 min · repeat × 2</div>
+      </div>
+
+      <div>
+        <div class="ex-group-title">Superset 2 — Squat + Shoulder</div>
+        <div class="ex"><span class="ex-name">A. Goblet Squat</span><span class="ex-detail">2 × 12 · 40% 1RM</span></div>
+        <div class="ex"><span class="ex-name">B. DB Shoulder Press</span><span class="ex-detail">2 × 12 · 40% 1RM</span></div>
+        <div class="ex-note" style="padding:6px 0 4px;font-size:11px;color:var(--ice);font-style:normal;">→ A then B = 1 set · rest 2 min · repeat × 2</div>
+      </div>
+
+      <div>
+        <div class="ex-group-title">Superset 3 — Unilateral Hinge + Pull</div>
+        <div class="ex"><span class="ex-name">A. Single-Leg Romanian Deadlift</span><span class="ex-detail">2 × 12/leg · Bar only</span></div>
+        <div class="ex"><span class="ex-name">B. Seated Cable Row</span><span class="ex-detail">2 × 12 · 40% 1RM</span></div>
+        <div class="ex-note" style="padding:6px 0 4px;font-size:11px;color:var(--ice);font-style:normal;">→ A then B = 1 set · rest 2 min · repeat × 2</div>
+      </div>
+
+      <div>
+        <div class="ex-group-title">Superset 4 — Calf + Pull-Up</div>
+        <div class="ex"><span class="ex-name">A. Single-Leg Calf Raise (stepper)</span><span class="ex-detail">2 × 12/leg · 40% 1RM</span></div>
+        <div class="ex"><span class="ex-name">B. Pull-Up</span><span class="ex-detail">2 × max reps</span></div>
+        <div class="ex-note" style="padding:6px 0 4px;font-size:11px;color:var(--ice);font-style:normal;">→ A then B = 1 set · rest 2 min · repeat × 2</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── COOL-DOWN LABEL ── -->
+  <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:var(--amber);opacity:0.8;padding:12px 0 6px;">▸ Cool-Down</div>
+
+  <!-- BLOCK 5: BIKE COOLDOWN -->
+  <div class="block green" onclick="toggle(this)">
+    <div class="block-header">
+      <div class="block-icon">🚴</div>
+      <div class="block-meta">
+        <div class="block-name">Bike</div>
+        <div class="block-sub">Cool-down · HR recovery</div>
+      </div>
+      <div>
+        <div class="block-dur">5'</div>
+        <div class="block-dur-label">minutes</div>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="block-body">
+      <div>
+        <div class="ex">
+          <span class="ex-name">Stationary Bike — easy</span>
+          <span class="ex-detail">5 min · no resistance</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BLOCK 6: STATIC STRETCH -->
+  <div class="block amber" onclick="toggle(this)">
+    <div class="block-header">
+      <div class="block-icon">🧘</div>
+      <div class="block-meta">
+        <div class="block-name">Static Stretching</div>
+        <div class="block-sub">Tissue length · Recovery</div>
+      </div>
+      <div>
+        <div class="block-dur">5'</div>
+        <div class="block-dur-label">minutes</div>
+      </div>
+      <span class="chevron">▼</span>
+    </div>
+    <div class="block-body">
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function toggle(el) { el.classList.toggle('open'); }
+</script>
+</body>
+</html>
